@@ -1,6 +1,6 @@
 [submodule "pnlcs"]
 	path = pnlcs
-	url = https://github.com/Panelica/pnlcs.git
+	url = https://github.com/anupam646/pnlcs.git
 [submodule "coolify"]
 	path = coolify
 	url = https://github.com/coollabsio/coolify.git
