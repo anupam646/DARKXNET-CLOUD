@@ -1,0 +1,9 @@
+[submodule "pnlcs"]
+	path = pnlcs
+	url = https://github.com/Panelica/pnlcs.git
+[submodule "coolify"]
+	path = coolify
+	url = https://github.com/coollabsio/coolify.git
+[submodule "pelican-panel"]
+	path = pelican-panel
+	url = https://github.com/Pelican-dev/panel.git
