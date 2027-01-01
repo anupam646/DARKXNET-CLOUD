@@ -33,6 +33,10 @@ testable integration foundation with live credential boundaries kept closed.
 
 ## Explicitly blocked
 
+- Local MySQL authentication still fails from Laravel with SQLSTATE 1045.
+  The application account and scoped grants are visible in Workbench, but the
+  loaded application credential is rejected. No migration or MySQL-backed
+  browser test has run.
 - No live provider calls or credentials.
 - No provider write, server power, console, file or backup actions.
 - No automatic payment success or service activation.

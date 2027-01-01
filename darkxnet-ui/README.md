@@ -6,12 +6,20 @@ provider credentials are never configured in or delivered to this application.
 
 ## Local development
 
+The integration app is Laravel 12.78 and has been verified with PHP 8.5.14.
+PHP 8.6.1 currently emits session-handler interface deprecations for Laravel's
+database session handler, which Laravel turns into failed requests. Use PHP
+8.5 for this setup rather than suppressing deprecations globally. Ensure the
+PHP configuration used by both Artisan and its child server enables
+`fileinfo`, `mbstring`, `openssl` and `pdo_mysql`; enable `pdo_sqlite` and
+`sqlite3` when using the isolated SQLite test database.
+
 1. Start the integration API from `darkxnet-integration` with
-   `php artisan serve --host 127.0.0.1 --port 8000`.
+   `php artisan serve --host 127.0.0.1 --port 8080`.
 2. From this directory, install dependencies with `npm install`.
 3. Run `npm run dev` and open the local Vite URL.
 
-Vite proxies `/api` to `http://127.0.0.1:8000`. To use another local API
+Vite proxies `/api` to `http://127.0.0.1:8080`. To use another local API
 address, set `DARKXNET_BACKEND_URL` in the shell that starts Vite. This is a
 non-secret development routing option; shared credentials remain exclusively
 in the root DARKXNET configuration.

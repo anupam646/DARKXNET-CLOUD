@@ -51,6 +51,11 @@ export class ApiError extends Error {
 }
 
 let csrfToken: string | null = null
+const sessionRotatingAuthPaths = new Set([
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/two-factor/challenge',
+])
 
 async function getCsrfToken(): Promise<string> {
   const response = await fetch('/api/auth/csrf', {
@@ -80,17 +85,26 @@ export async function apiRequest<T>(
     headers.set('X-CSRF-TOKEN', csrfToken ?? await getCsrfToken())
   }
 
-  const response = await fetch(path, {
+  const canRetry = options.body === undefined || typeof options.body === 'string'
+  const sendRequest = () => fetch(path, {
     ...options,
     method,
     headers,
     credentials: 'include',
   })
+  let response = await sendRequest()
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
+    && response.status === 419 && canRetry) {
+    csrfToken = null
+    headers.set('X-CSRF-TOKEN', await getCsrfToken())
+    response = await sendRequest()
+  }
+
   const payload = (await response.json()) as T & { message?: string }
   if (!response.ok) {
     throw new ApiError(payload.message ?? `Request failed (${response.status}).`, response.status)
   }
 
-  if (path === '/api/auth/logout') csrfToken = null
+  if (path === '/api/auth/logout' || sessionRotatingAuthPaths.has(path)) csrfToken = null
   return payload
 }

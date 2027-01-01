@@ -62,9 +62,13 @@ into an approved deployment later.
 
 The unauthenticated process health endpoint at `/api/health` reports provider
 enablement, not reachability or service health. Cookie-session customer
-authentication and tenant-scoped service reads now exist in the integration
-app. Provider adapters, identity linking, payments, provisioning, 2FA and the
-customer UI remain pending.
+authentication, tenant-scoped service reads, pending identity-link records,
+operator confirmation, webhook receipt/deduplication, idempotent provisioning
+records, TOTP API flows and a React customer UI exist in the integration
+project. External identity proof, payment verification, provider write/control
+workflows, complete billing/support/admin screens and MySQL-backed validation
+remain pending. The local MySQL application login currently fails with SQLSTATE
+1045, so migrations have not been applied.
 
 The generated integration runtime uses database-backed sessions, HttpOnly
 cookies, `SameSite=Lax`, and secure cookies automatically in production. The
@@ -132,5 +136,6 @@ The central file only centralizes settings owned by this integration and
 runtime config values that have been verified in upstream examples. Provider
 API credentials, URLs and production infrastructure have not been supplied.
 PNLCS notifications are not a documented HMAC-signed billing event; payment
-activation must be gated on canonical PNLCS API reads. No production
-configuration has been generated or deployed.
+activation must be gated on canonical PNLCS API reads. The current local
+database account exists with scoped grants, but Laravel authentication still
+fails; no production configuration has been generated or deployed.

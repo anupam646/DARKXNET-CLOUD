@@ -11,6 +11,8 @@ import './App.css'
 
 type Page = 'overview' | 'services' | 'billing' | 'support' | 'account'
 type AuthMode = 'login' | 'register' | 'challenge'
+type ApiStatus = 'checking' | 'reachable' | 'unavailable'
+type ProviderConfiguration = Partial<Record<'pnlcs' | 'coolify' | 'pelican', { enabled: boolean }>>
 const currentYear = new Date().getFullYear()
 
 const navigation: { id: Page; label: string; icon: string }[] = [
@@ -23,6 +25,11 @@ const navigation: { id: Page; label: string; icon: string }[] = [
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+}
+
+function providerConfigurationLabel(provider: { enabled: boolean } | undefined): string {
+  if (!provider) return 'Unknown'
+  return provider.enabled ? 'Enabled by configuration' : 'Disabled by configuration'
 }
 
 function formatPrice(value: string | null, currency: CatalogCurrency | undefined) {
@@ -42,8 +49,20 @@ function App() {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [apiStatus, setApiStatus] = useState<ApiStatus>('checking')
+  const [providerConfiguration, setProviderConfiguration] = useState<ProviderConfiguration | null>(null)
 
   useEffect(() => {
+    void apiRequest<{ status?: string; providers?: ProviderConfiguration }>('/api/health')
+      .then(({ status, providers }) => {
+        setApiStatus(status === 'ok' ? 'reachable' : 'unavailable')
+        setProviderConfiguration(providers ?? null)
+      })
+      .catch(() => {
+        setApiStatus('unavailable')
+        setProviderConfiguration(null)
+      })
+
     void apiRequest<{ user: User }>('/api/auth/me')
       .then(({ user: current }) => {
         setUser(current)
@@ -134,7 +153,15 @@ function App() {
       setPage('overview')
       setNotice('You have been signed out.')
     } catch (error) {
-      setNotice(messageFrom(error))
+      if (error instanceof ApiError && error.status === 401) {
+        setUser(null)
+        setServices([])
+        setServiceMessage('')
+        setPage('overview')
+        setNotice('Your session expired. Please sign in again.')
+      } else {
+        setNotice(messageFrom(error))
+      }
     } finally {
       setBusy(false)
     }
@@ -200,9 +227,11 @@ function App() {
               </button>
             ))}
             <div className="sidebar-bottom">
-              <span className="online-dot" />
-              <span>Control plane</span>
-              <span className="status-text">Connected</span>
+              <span className={`online-dot ${apiStatus}`} />
+              <span>Integration API</span>
+              <span className="status-text">
+                {apiStatus === 'checking' ? 'Checking' : apiStatus === 'reachable' ? 'Reachable' : 'Unavailable'}
+              </span>
             </div>
           </aside>
           <main className="workspace-main">
@@ -212,6 +241,7 @@ function App() {
                 services={services}
                 activeCount={activeCount}
                 serviceMessage={serviceMessage}
+                providerConfiguration={providerConfiguration}
                 onNavigate={setPage}
                 loading={authLoading}
               />
@@ -362,6 +392,7 @@ function Dashboard({
   services,
   activeCount,
   serviceMessage,
+  providerConfiguration,
   onNavigate,
   loading,
 }: {
@@ -369,6 +400,7 @@ function Dashboard({
   services: Service[]
   activeCount: number
   serviceMessage: string
+  providerConfiguration: ProviderConfiguration | null
   onNavigate: (page: Page) => void
   loading: boolean
 }) {
@@ -392,7 +424,7 @@ function Dashboard({
       </section>
       <div className="lower-grid">
         <section className="panel quick-panel"><div className="eyebrow">QUICK ACCESS</div><h2>What would you like to do?</h2><button onClick={() => onNavigate('services')}><span className="quick-icon cyan">▦</span><span><b>Manage services</b><small>View connected hosting</small></span><i>→</i></button><button onClick={() => onNavigate('billing')}><span className="quick-icon purple">◷</span><span><b>View billing</b><small>Invoices and payment status</small></span><i>→</i></button></section>
-        <section className="panel status-panel"><div className="eyebrow">PLATFORM STATUS</div><h2>Connected providers</h2><ProviderStatus name="Billing catalog" state={serviceMessage.includes('unavailable') ? 'Unavailable' : 'Configured state unknown'} /><ProviderStatus name="Application hosting" state="Read-only integration" /><ProviderStatus name="Game server hosting" state="Read-only integration" /><p className="fine-print">Provider credentials and internal API details are never sent to this page.</p></section>
+        <section className="panel status-panel"><div className="eyebrow">PLATFORM STATUS</div><h2>Provider configuration</h2><ProviderStatus name="PNLCS billing" state={providerConfigurationLabel(providerConfiguration?.pnlcs)} /><ProviderStatus name="Coolify applications" state={providerConfigurationLabel(providerConfiguration?.coolify)} /><ProviderStatus name="Pelican servers" state={providerConfigurationLabel(providerConfiguration?.pelican)} /><p className="fine-print">Enabled reflects configuration only, not provider reachability. Credentials and internal API details are never sent to this page.</p></section>
       </div>
     </>
   )
@@ -419,7 +451,7 @@ function Metric({ label, value, note, accent, icon }: { label: string; value: st
 }
 
 function ProviderStatus({ name, state }: { name: string; state: string }) {
-  return <div className="provider-row"><span><i className="status-pulse" />{name}</span><small>{state}</small></div>
+  return <div className="provider-row"><span>{name}</span><small>{state}</small></div>
 }
 
 function PendingPage({ title, description }: { title: string; description: string }) {

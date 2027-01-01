@@ -47,18 +47,23 @@ Public registration always assigns only the `customer` role.
 
 ## Not implemented / blocked
 
-- Optional two-factor authentication is not yet implemented.
-- Provider identity linking is not yet implemented. Matching email addresses
-  is not proof of account ownership, and no provider accounts are linked
-  automatically.
-- PNLCS payment verification, Coolify/Pelican adapters, provisioning and
-  service-control endpoints are not implemented. Do not expose provider keys
-  or manually activate services as a workaround.
-- A DARKXNET customer/admin UI and production security headers/CSP policy are
-  not yet implemented.
-- Provider API credentials, production URLs, mail configuration and compute
-  nodes have not been supplied. No production deployment or migration was
-  performed.
+- TOTP setup, challenge, recovery codes and disable flows exist in the API;
+  setup/disable controls are not yet present in the customer UI, and the flows
+  have not been verified against MySQL or in a browser.
+- Identity-link records and operator confirmation exist, but provider-side
+  proof of ownership is not implemented. Matching email addresses is not proof
+  of account ownership, and no provider accounts are linked automatically.
+- PNLCS has a sanitized read-only catalogue route; Coolify and Pelican have
+  read-only clients. Billing lifecycle, verified payment reconciliation,
+  provider writes, server controls and actual provisioning are not enabled.
+  Do not expose provider keys or manually activate services as a workaround.
+- The React customer UI currently covers public catalogue/authentication,
+  overview, mapped service reads and account verification. Billing, support,
+  profile/password management and provider controls are pending; a unified
+  admin UI and production security headers/CSP policy are not implemented.
+- Local Laravel authentication against MySQL currently fails with SQLSTATE
+  1045. No migrations have been applied. Provider API credentials, production
+  URLs, mail configuration and compute nodes are also not available.
 
 ## Before production
 

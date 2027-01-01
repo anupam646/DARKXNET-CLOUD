@@ -1,58 +1,50 @@
 # DARKXNET CLOUD Test Report
 
-Snapshot: 2026-12-31. This report covers the authentication/RBAC stage and
-the existing configuration foundation. It is not a production-readiness
-claim.
+Snapshot: 2027-01-01. Results are local development checks, not a production
+readiness claim.
 
 ## Passed
 
-- Laravel SQLite feature suite: **18 tests, 93 assertions** passed.
-  Coverage includes registration/customer role assignment, email verification
-  notification, login success/failure, auth audit events, customer service
-  ownership and cross-customer 404 isolation, staff permission checks,
-  non-enumerating password-reset requests, a valid password reset, sanitized
-  PNLCS catalogue responses, and mocked Coolify/Pelican reads that verify
-  credentials and response-field filtering.
-- Configuration/PNLCS standalone contract suite: **47 assertions** passed
-  via `php tests\run.php`.
-- PHP syntax checks passed for changed application, route, seeder and test
-  files.
-- `php artisan route:list --path=api` lists the health, catalogue,
-  authentication, customer service and protected admin service routes at the
-  expected paths.
+- PHP 8.5.14 Laravel suite: **23 tests, 123 assertions** passed. PHPUnit uses
+  in-memory SQLite (`phpunit.xml`), not the MySQL application database.
+- Frontend Vitest suite: **6 tests** passed.
+- `npm run lint` passed.
+- `npm run build` passed (`tsc -b` and Vite production build).
+- PHP syntax checks passed for **51 files** under `app`, `routes`, `database`,
+  `config` and `tests`.
+- `php artisan route:list --except-vendor` listed **30 routes**, including
+  authentication, 2FA, service reads, webhooks and protected admin operations.
+- Root and generated DB settings were parsed without displaying credentials.
+  `DB_URL` is unset, the config cache is absent after `config:clear`, and the
+  loaded target is the local MySQL database.
+- Workbench verified the `darkxnet@localhost` account is unlocked and has
+  application privileges scoped to `darkxnet.*`.
+- The protected pre-migration schema-only backup exists. It represents the
+  previously verified empty schema and is stored in a directory with a
+  protected ACL.
 
-## Environment notes
+## MySQL blocker
 
-- Tests ran with PHP 8.6.1 and the installed SQLite PDO extension.
-- Laravel 12 emits PHP 8.6 deprecation notices (`spl_object_hash()` and
-  session handler interface methods). No vendor files were changed. The
-  session-backed feature tests filter only the specific Laravel
-  `ArraySessionHandler` interface deprecation because this framework version
-  turns it into a failed HTTP request on this runtime.
-- The tests use in-memory SQLite and do not verify production MySQL behavior,
-  delivery through a real mail provider, browser behavior, TLS termination,
-  or a live provider integration.
-  - `darkxnet-ui` production build passed.
-  - `darkxnet-ui` lint passed.
-  - `darkxnet-ui` Vitest suite passed **2 tests** covering CSRF mutation setup
-    and explicit unavailable/server-error handling.
-  - PHP syntax checks passed for all integration application, route, migration
-    and test PHP files after the workflow and 2FA stage.
-  - `php artisan route:list --path=api` now lists 29 routes, including account
-    identity links, 2FA challenge/setup/confirm/disable, Razorpay/PNLCS
-    webhooks and protected provisioning operations.
+- Both a PHP PDO connection using Laravel's loaded settings and
+  `php artisan migrate:status` fail with SQLSTATE `HY000` / MySQL error 1045.
+  No password values were printed. No migrations were applied.
+- Workbench confirms the account and grants exist on the intended
+  `127.0.0.1:3306` server, but this does not prove the configured password is
+  accepted by PHP. The user reports that the MySQL CLI accepted the exact
+  existing `.env` password, while Laravel PDO still receives error 1045. The
+  matched account row and PHP/MySQL authentication discrepancy remain
+  unresolved; no password was reset.
+- Because Laravel cannot authenticate, migration history, MySQL-backed
+  registration/login/session/CSRF/2FA tests and database-backed browser flows
+  could not be verified.
 
-## Not covered yet
+## Not covered
 
-## Environment blocker for new Laravel feature tests
+- Browser authentication flows, session expiration and CSRF refresh against
+  MySQL.
+- Live provider APIs, payment verification/capture, email delivery, provider
+  writes or real provisioning.
+- Production TLS/reverse-proxy behavior, backups restores, CSP/security
+  headers, production database access and deployment.
 
-The new workflow/2FA feature test file and the earlier Laravel feature suite
-could not execute in the latest validation attempt because this PHP process
-reported `could not find driver` for SQLite despite SQLite CLI probes showing
-the PDO module. This is an environment/test-runner issue, not a passing
-assertion result. Existing Laravel test behavior is not reclassified as
-passing after this failure.
-
-Live PNLCS writes, Coolify/Pelican writes, verified provider identity linking,
-payment activation, production database compatibility, browser/TLS deployment
-and end-to-end provider provisioning remain unimplemented or unverified.
+SQLite test success must not be interpreted as MySQL integration success.

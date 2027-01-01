@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/api': {
-          target: env.DARKXNET_BACKEND_URL || 'http://127.0.0.1:8000',
+          target: env.DARKXNET_BACKEND_URL || 'http://127.0.0.1:8080',
           changeOrigin: true,
         },
       },
