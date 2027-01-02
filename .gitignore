@@ -30,3 +30,6 @@
 /darkxnet-integration/storage/logs/*.log
 /darkxnet-ui/node_modules/
 /darkxnet-ui/dist/
+/documentation/AUTONOMOUS-AUDIT-2027-01-01.md
+/documentation/*.log
+/documentation/test-smtp-local.json

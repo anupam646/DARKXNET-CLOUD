@@ -1,19 +1,28 @@
 # DARKXNET Infrastructure Report
 
-## COMPLETED AND VERIFIED
+Status checked 2027-01-01. No provider credentials or secrets are included in this report.
 
-The existing production audit recorded PnLCS/Laravel on the hosting VPS, Docker running with no containers, and MySQL 8.0.46 bound to loopback. The audit recorded 2 GiB RAM and 20 GiB disk. These are historical observations.
+## Provider configuration
 
-## BLOCKED
+The selected root `.env` has PNLCS, Coolify, and Pelican disabled. Their connection fields are empty, so no authenticated read-only provider request was possible.
 
-- Coolify source and adapter exist locally. Its API URL and token are empty and the integration is disabled. Obtain a verified host and scoped API token.
-- Pelican source and application adapter exist locally. Panel URL and application key are empty. Obtain the panel URL, scoped application key and per-customer client credentials.
-- Wings has no verified node endpoint. Obtain node FQDN, daemon port, panel node configuration and authorized node access. Verify connectivity and capacity.
-- AIC, Vultr and Proxmox need verified API endpoints, scoped credentials and node/storage inventory.
-- Obtain read-only capacity metrics on each verified workload host before choosing an installation plan.
+| Provider | Missing configuration | Result |
+|---|---|---|
+| PNLCS | `PNLCS_API_URL`, `PNLCS_API_IDENTIFIER`, `PNLCS_API_SECRET` | No authentication check; integration disabled. |
+| Coolify | `COOLIFY_API_URL`, `COOLIFY_API_TOKEN` | No authentication check; integration disabled. The Coolify server's verified public destination is also unknown. |
+| Pelican Panel | `PELICAN_API_URL`, `PELICAN_APPLICATION_KEY` | No authentication check; integration disabled. |
+| Wings | No verified node endpoint/configuration | Need the node FQDN, daemon port, panel-registered node and its operator-authorized daemon configuration. No direct daemon credential was found in the root provider configuration. |
 
-Reuse verified installations. If none exist, plan separate compatible panel and workload hosts after capacity and network checks. Install only after approval. No duplicate services were installed.
+Pelican Client API credentials are user-scoped; the Application API key is not a substitute for customer credentials. Keep customer console/file operations disabled until a supported delegated identity flow is available.
 
-## NEEDS MY APPROVAL
+The local API adapters are read-oriented and reject insecure production origins. Their presence does not prove that any remote API is reachable or authenticated.
 
-Production deployment, service restarts, paid provisioning and live payment activation require approval. The previous audit records a production backup and restore check. Refresh and verify it before deployment.
+## Infrastructure facts and limits
+
+Existing repository audit notes describe a management VPS and separate planned panel/workload roles. Treat those as historical inventory, not verified current capacity. The public destination for Coolify, the Pelican Panel host, Wings node(s), firewall rules, and available capacity have not been established in this pass. No paid resources were created.
+
+## Required before deployment
+
+Obtain the provider endpoints and least-privilege credentials through the operator's secure channel, then perform read-only authentication checks. Verify the Coolify host destination and each Pelican/Wings node independently. Refresh and restore-test the production backup, and verify workload capacity before planning any service installation.
+
+No production service was started or restarted, and no deployment was performed.

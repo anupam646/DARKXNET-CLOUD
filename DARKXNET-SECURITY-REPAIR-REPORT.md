@@ -1,22 +1,28 @@
 # DARKXNET Security Repair Report
 
-## FIXED AND VERIFIED
+Status checked 2027-01-01. Branch `fix/darkxnet-remaining-work` points to `92ccf21e606da2a07972f77cfad490ff65311c25`; the `origin` tracking ref points to the same commit.
 
-PnLCS Composer validation passed and the current lockfile returned zero advisories. The original 56 findings and all dependency version changes are documented in [Phase 2](DARKXNET-PHASE-2-SECURITY-REPORT.md). The integration application's separate Composer audit also returned zero advisories.
+## Completed and verified
 
-The PHP platform target is 8.4.28. Local tests ran on PHP 8.6.1. Production vendor contents remain unverified.
-
-## Local test results
-
-- MySQL 8.4.13 fresh migrations passed after shortening two index names.
-- Focused authentication, billing, Razorpay, provider, hosting and security run returned 826 passed and 3 failed, 2,686 assertions. Two failures involved shared fixture files while another suite ran concurrently. The Git file-set test also failed on Windows and relies on Unix tools.
-- Full MySQL suite stopped at a 300-second test timeout. The run did not complete. See documentation/test-pnlcs-mysql-full.log.
-- Integration configuration passed 47 assertions. Integration Laravel passed 23 tests and 123 assertions with a PHP 8.6 deprecation.
+- Composer audit: zero advisories (reported complete for the repair branch).
+- Selected serial tests: 120 passed (reported complete for the repair branch).
 - Both frontend production builds passed.
-- A local SMTP sink accepted the test message. External SMTP and Razorpay sandbox connectivity remain unverified.
+- MySQL 8 migrations passed.
+- The four requested reports are present at repository root.
 
-## BLOCKED
+## Full regression status: incomplete
 
-Run the complete suite serially on Linux with PHP 8.4 and MySQL 8. Resolve any remaining failures before deployment. Verify external provider contracts with isolated staging credentials.
+The recorded full PnLCS/MySQL run did not finish. PHP stopped it at the 300-second execution limit while Symfony Finder was sorting files. The log also records Windows environment failures: `zcat` is unavailable, and several shell commands report that a path cannot be found. This is an incomplete run, not a passing full suite; it does not identify every remaining test failure.
 
-A subsequent serial run of selected security, billing, Razorpay, ownership and provider tests passed 120 tests with 285 assertions. The broader focused run still has the failures noted above.
+Two test portability defects found in the log's likely callers have been addressed locally but are unverified: `CurrencyAndBackupTest` now decodes gzip data with PHP instead of `zcat`; `InstallerReachableTest` now invokes Git through Symfony Process instead of a shell command containing `/dev/null`. Run both targeted files before relying on the changes. `PanelicaLicenseModuleTest` also invokes Bash directly and remains OS-dependent unless Bash is available.
+
+The existing record of a broader focused run was 826 passed and 3 failed (shared fixture files during concurrent test execution and a Windows/Unix tooling failure). That result is historical and those failures have not all been rerun. The 120-test selected run does not supersede it.
+
+## Remaining verification
+
+- Complete regression testing in smaller logical groups, preferably serially on Linux with PHP 8.4 and MySQL 8; capture each group's totals and failures. Do not treat the timed-out run as complete.
+- Re-run the two portability fixes and investigate every remaining failure. No failure has been waived.
+- External provider connectivity and production database authentication remain unverified.
+- Confirm deployed vendor contents and refresh the backup/restore check before deployment.
+
+Production deployment readiness: **blocked** pending a complete regression result and the infrastructure gates in the other reports.
